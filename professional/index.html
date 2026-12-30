@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="ewr-build" content="development"><title>Shea’s ATC</title><link rel="stylesheet" href="styles.css"></head>
+<body>
+<section id="launchScreen" class="launch-screen" aria-label="Shea’s ATC launch screen">
+  <div class="launch-logo"><div class="launch-wing">✦ ━━━━━ ✦</div><h1>Shea’s ATC</h1><p>NEWARK LIBERTY · TOWER SIMULATOR</p><button id="skipIntro" class="skip-intro">Skip intro</button></div>
+</section>
+<section id="lounge" class="lounge" hidden aria-label="ATC lounge">
+  <canvas id="loungeScene" aria-hidden="true"></canvas>
+  <div class="lounge-shade"></div>
+  <header class="lounge-top"><div class="lounge-wordmark">SHEA’S <span>ATC</span></div><div class="lounge-tools"><button id="loungeUpdate" type="button">↻ Check for update</button><button id="loungeSound" type="button" aria-pressed="true">Radio sound on</button></div></header>
+  <div class="lounge-content">
+    <div class="lounge-location"><span class="live-dot"></span> KEWR · NEWARK LIBERTY</div>
+    <h1>Welcome to<br>the tower.</h1>
+    <p>Take your position, choose the workload and manage arrivals and departures.</p>
+    <fieldset class="difficulty-options"><legend>Choose your difficulty</legend>
+       <label><input type="radio" name="difficulty" value="easy"><span><strong>Easy</strong><small>3 aircraft · relaxed pace</small></span></label>
+       <label><input type="radio" name="difficulty" value="medium" checked><span><strong>Medium</strong><small>6 aircraft · steady traffic</small></span></label>
+       <label><input type="radio" name="difficulty" value="hard"><span><strong>Hard</strong><small>10 aircraft · busy airspace</small></span></label>
+    </fieldset>
+    <button id="playGame" class="play-game" type="button">▶ &nbsp; START SHIFT</button>
+    <p id="loungeAudioStatus" role="status" class="lounge-audio-status"></p>
+    <div id="loungeUpdateStatus" role="status"></div>
+  </div>
+  <footer class="lounge-footer"><span>SIMULATION ONLY · FICTIONAL RADIO TRAFFIC</span><span>Professional edition</span></footer>
+</section>
+<div id="gameShell" hidden inert>
+
+<header><a class="brand" href="https://sheahammer-dotcom.github.io/ewr-tower-simulator/" aria-label="Return to classic simulator"><span class="mark">EWR</span><span><b>SHEA’S ATC</b><small>NEWARK LIBERTY · SIMULATION</small></span></a><div class="headstate"><span class="live-dot"></span><span id="simState">RUNNING</span><span id="clock">LOCAL --:--:--</span></div><div class="headtools"><button id="returnLounge">Lounge</button><button id="pause">Pause</button><button id="updateGame">↻ Update</button><button id="settingsToggle" aria-expanded="false" aria-controls="settings">Settings</button></div></header>
+<main>
+<section class="brief"><div><div class="eyebrow">KEWR / TOWER CONTROL</div><h1>Newark Liberty</h1><span class="sub">Fictional traffic scenario</span></div><div class="metars"><div><small>WIND</small><b id="windBadge">220° / 08 KT</b></div><div><small>VISIBILITY</small><b id="visBadge">10 SM</b></div><div><small>CONDITIONS</small><b id="weatherBadge">CLEAR</b></div><div><small>TRAFFIC</small><b id="trafficCount">06 AC</b></div></div><button id="weatherToggle" aria-expanded="false" aria-controls="weather">Weather & time</button></section>
+<section id="weather" class="drawer" hidden><h2>Environment</h2><div class="fields"><label>Conditions<select id="condition"><option value="clear">Clear</option><option value="cloudy">Overcast</option><option value="rain">Rain</option><option value="fog">Fog</option><option value="snow">Snow</option><option value="storm">Thunderstorm</option></select></label><label>Time <output id="hourOut">14:00</output><input id="hour" type="range" min="0" max="23" value="14"></label><label>Wind direction <output id="dirOut">220°</output><input id="windDir" type="range" min="0" max="360" step="10" value="220"></label><label>Wind speed <output id="windOut">8 kt</output><input id="wind" type="range" min="0" max="50" value="8"></label><label>Visibility <output id="visOut">10 SM</output><input id="visibility" type="range" min=".25" max="10" value="10" step=".25"></label><label>Traffic pace<select id="pace"><option value="1">Normal</option><option value="0.65">Relaxed (0.65×)</option><option value="1.3">Busy (1.3×)</option><option value="0.5">0.5×</option><option value="2">2×</option></select></label></div><p id="weatherNote">Visual weather; simulated wet conditions affect rollout time. Wind is informational.</p></section>
+<section id="settings" class="drawer" hidden><h2>Controller settings</h2><div class="fields"><label>Push-to-talk shortcut<button id="bindKey">Right Ctrl · Change</button></label><label>Audio<select id="pilotAudio"><option value="on">Pilot voice on</option><option value="off">Pilot voice off</option></select></label><button id="resetKey">Reset shortcut</button><button id="testAudio">Test pilot audio</button></div><p>Hold the assigned key or the on-screen microphone button; release to finish. Browser speech support and permission vary. Speech may be processed by your browser's speech service.</p><span id="buildLabel">BUILD DEV</span></section>
+<div id="updateStatus" role="status"></div>
+<div class="workspace">
+<section class="display">
+<nav class="tabs" aria-label="Camera views"><button class="tab active" data-view="tower"><kbd>1</kbd>Tower</button><button class="tab" data-view="aerial"><kbd>2</kbd>Aerial</button><button class="tab" data-view="ground"><kbd>3</kbd>Ground</button><button class="tab" data-view="approach"><kbd>4</kbd>Approach</button><button class="tab" data-view="runway"><kbd>5</kbd>Runway</button><button class="tab" data-view="cockpit"><kbd>6</kbd>Cockpit</button><button class="tab" data-view="chase"><kbd>7</kbd>Chase</button><button class="tab" data-view="binoculars"><kbd>8</kbd>Binoculars</button></nav>
+<div class="panelhead"><strong id="viewTitle">TOWER · 3D PROTOTYPE</strong><span id="viewHint">ILLUSTRATIVE AIRFIELD</span></div>
+<div class="canvaswrap"><canvas id="scene" width="1100" height="590" aria-label="Simulated airport and aircraft"></canvas><div class="cameraTools"><button id="panLeft" aria-label="Pan left">‹</button><button id="panRight" aria-label="Pan right">›</button><label for="zoom">ZOOM</label><input id="zoom" type="range" min="1" max="5" step=".25" value="2.5"><output id="zoomValue">2.5×</output></div></div>
+<div class="radio"><div class="radiohead"><b>RADIO COMMUNICATIONS</b><span id="micStatus" role="status">Hold Right Ctrl or the microphone button to transmit.</span></div><div class="commandbar"><input id="command" autocomplete="off" aria-label="Radio instruction" placeholder="United 2147, runway 22L, cleared to land"><button id="send">Send</button><button class="ptt" id="ptt" aria-label="Hold to talk"><span class="micicon">●</span> HOLD TO TALK <kbd id="pttKey">R CTRL</kbd></button></div><div class="comms" id="comms" role="log" aria-label="Radio log"></div></div>
+</section>
+<aside class="sidepanel"><section><div class="sectionhead"><h2>Selected aircraft</h2><span class="tag">FLIGHT STRIP</span></div><div id="selectedCard" class="selected"></div><div class="actions"><button class="action green" data-action="land">Clear to land</button><button class="action" data-action="approach">Continue approach</button><button class="action amber" data-action="pushback">Approve pushback</button><button class="action" data-action="taxi">Taxi to gate</button><button class="action" data-action="taxiRunway">Taxi to runway</button><button class="action" data-action="hold">Hold position</button><button class="action" data-action="continueTaxi">Continue taxi</button><button class="action" data-action="exitRunway">Exit runway</button><button class="action red" data-action="goAround">Go around</button><button class="action" data-action="lineup">Line up & wait</button><button class="action green" data-action="takeoff">Clear for takeoff</button></div></section><section><div class="sectionhead"><h2>Flight strips</h2><button id="newTraffic">+ Traffic</button></div><div id="aircraftList" class="aircraft-list"></div></section><section><div class="sectionhead"><h2>Runway activity</h2><span class="tag">SIMULATED</span></div><div id="runwayStatus" class="runway-strip"></div></section></aside>
+</div><footer><span>SIMULATION ONLY · Not for operational use or certified training. Geography and physics are illustrative.</span><a href="https://sheahammer-dotcom.github.io/ewr-tower-simulator/">Open classic edition</a></footer></main></div>
+<script src="environment.js" defer></script><script src="app.js" defer></script><script src="update.js" defer></script><script src="lounge.js" defer></script>
+</body></html>
