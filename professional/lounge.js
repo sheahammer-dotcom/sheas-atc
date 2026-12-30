@@ -18,7 +18,7 @@ const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motio
 function updateSound(){
  const b=$('loungeSound');b.setAttribute('aria-pressed',String(sound&&unlocked));
  b.textContent=!sound?'Radio sound off':unlocked?'Radio sound on':'Enable sound';
- $('loungeAudioStatus').textContent=!sound?'Lounge radio muted.':!radio?'Radio recording unavailable.':unlocked?'Simulated tower frequency · recorded radio traffic.':'Tap Enable sound to listen to the tower radio.';
+ $('loungeAudioStatus').textContent=!sound?'Lounge radio muted.':!radio?'Radio recording unavailable.':unlocked?'Real archived ATC · Boeing Field, Seattle.':'Tap Enable sound to hear real recorded tower radio.';
 }
 function stopRadio(){++playRequest;if(radio){radio.pause();radio.currentTime=0}}
 function startRadio(){
