@@ -30,7 +30,7 @@ for(const [level,count,pace,spawnInterval] of [['easy',3,.65,90],['hard',10,1.3,
 session.start('medium');
 assert.equal(Pro.braking('snow'),.55);assert.equal(Pro.runwayPair('04R'),Pro.runwayPair('22L'));assert(Pro.runwayOccupied({id:1,runway:'04R'},[{id:2,runway:'22L',phase:'landing'}]));
 assert.match(get('selectedCard').innerHTML,/UNITED 2147/);
-for(const [i,tab] of tabs.entries()){tab.onclick();frame(1000+i*16);assert.equal(get('viewTitle').textContent,Pro.labels[viewNames[i]].toUpperCase());}
+for(const [i,tab] of tabs.entries()){tab.onclick();frame(1000+i*16);assert.equal(get('viewTitle').textContent,Pro.labels[viewNames[i]].toUpperCase());assert.equal(get('controllerCamera').hidden,viewNames[i]!=='tower');}
 const send=t=>{get('command').value=t;get('send').onclick()};
 send('JetBlue 602, runway 22L, cleared to land');assert.match(get('selectedCard').innerHTML,/JETBLUE 602.*CLEARED TO LAND/);
 send('United 2147, runway 22L, cleared to land');assert.match(get('selectedCard').innerHTML,/UNITED 2147.*ON APPROACH/);
@@ -47,4 +47,4 @@ windowEvents.keydown(key('ControlRight'));rec.onresult({results:[Object.assign([
 get('bindKey').onclick();windowEvents.keydown(key('KeyV'));assert.equal(store.get('ewr.pro.ptt'),'KeyV');
 get('resetKey').onclick();assert.equal(store.get('ewr.pro.ptt'),'ControlRight');
 get('ptt').handlers.pointerdown({button:0,pointerId:1,preventDefault(){}});assert.equal(get('ptt').attributes['aria-pressed'],'true');get('ptt').handlers.pointerup({preventDefault(){}});assert.equal(get('ptt').attributes['aria-pressed'],'false');
-console.log('PASS: eight views render, runway conflict and callsign checks, weather, pause, key binding, hold/release, touch PTT and lost-focus cancellation (mocked browser).');
+console.log('PASS: eight views render, Tower-only controller portrait, runway conflict and callsign checks, weather, pause, key binding, hold/release, touch PTT and lost-focus cancellation (mocked browser).');

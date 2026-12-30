@@ -172,7 +172,7 @@ function addTraffic(automatic=false){
  let a={id:n,call:calls[Math.floor(Math.random()*calls.length)]+'-'+n,type:types[Math.floor(Math.random()*types.length)],kind,x:kind==='ARRIVAL'?40:900,y:kind==='ARRIVAL'?150:480,alt:kind==='ARRIVAL'?4300:0,spd:kind==='ARRIVAL'?180:0,hdg:kind==='ARRIVAL'?220:40,phase:kind==='ARRIVAL'?'approach':'gate',runway:kind==='ARRIVAL'?'22L':'22R',color:['#76d5ff','#ffb17c','#b8e6a0'][n%3],progress:0};aircraft.push(a);if(!automatic)select(a.id);else renderSide();log('SYSTEM',a.call+' added to scenario.');
 }
 function commandPilotResponse(a,txt){pilot(a,txt)}
-function setView(v){if(!Pro.views.includes(v))return;view=v;pan=0;document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',String(b.dataset.view===v))});$('viewTitle').textContent=Pro.labels[v].toUpperCase();$('viewHint').textContent=['tower','runway','cockpit','chase'].includes(v)?'PROCEDURAL 3D · ILLUSTRATIVE':'SIMULATED · SELECT TRAFFIC';}
+function setView(v){if(!Pro.views.includes(v))return;view=v;pan=0;$('controllerCamera').hidden=v!=='tower';document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',String(b.dataset.view===v))});$('viewTitle').textContent=Pro.labels[v].toUpperCase();$('viewHint').textContent=['tower','runway','cockpit','chase'].includes(v)?'PROCEDURAL 3D · ILLUSTRATIVE':'SIMULATED · SELECT TRAFFIC';}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{log('YOU / TOWER',getSel().call+' — '+b.textContent);action(b.dataset.action)});
 $('send').onclick=()=>parseCommand($('command').value);
