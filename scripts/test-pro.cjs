@@ -19,8 +19,8 @@ class SR{constructor(){rec=this;}start(){this.onstart()}stop(){this.onend()}abor
 const win={addEventListener:(k,f)=>windowEvents[k]=f,SpeechRecognition:SR};
 const sandbox={document,window:win,Image:class{},URL,ResizeObserver:class{observe(){}},devicePixelRatio:1,performance:{now:()=>0},requestAnimationFrame:cb=>{frame=cb;return 1},setInterval(){},navigator:{userAgent:'Desktop'},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)}};
 vm.createContext(sandbox);
-for(const f of ['environment.js','app.js'])vm.runInContext(fs.readFileSync(path.join(root,'professional',f),'utf8'),sandbox);
-const Pro=sandbox.EWRPro,session=sandbox.EWRSession;
+for(const f of ['airport-layout.js','environment.js','app.js'])vm.runInContext(fs.readFileSync(path.join(root,'professional',f),'utf8'),sandbox);
+const Pro=sandbox.EWRPro,session=sandbox.EWRSession;const layout=sandbox.EWRLayout;assert.equal(layout.runways.length,3);assert.equal(layout.rwy('22R').length,3352.8);assert.equal(layout.rwy('22L').width,45.72);const pos=layout.position({kind:'ARRIVAL',phase:'landing',runway:'22L',progress:0,id:1});assert(Math.abs(pos[0]-layout.at('22L',0)[0])<1e-8);
 assert.equal(session.status().active,false);
 for(const [level,count,pace,spawnInterval] of [['easy',3,.65,90],['hard',10,1.3,24],['medium',6,1,50]]){
  assert.equal(session.start(level),true);const status=session.status();

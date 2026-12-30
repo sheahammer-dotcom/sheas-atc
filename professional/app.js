@@ -172,7 +172,7 @@ function addTraffic(automatic=false){
  let a={id:n,call:calls[Math.floor(Math.random()*calls.length)]+'-'+n,type:types[Math.floor(Math.random()*types.length)],kind,x:kind==='ARRIVAL'?40:900,y:kind==='ARRIVAL'?150:480,alt:kind==='ARRIVAL'?4300:0,spd:kind==='ARRIVAL'?180:0,hdg:kind==='ARRIVAL'?220:40,phase:kind==='ARRIVAL'?'approach':'gate',runway:kind==='ARRIVAL'?'22L':'22R',color:['#76d5ff','#ffb17c','#b8e6a0'][n%3],progress:0};aircraft.push(a);if(!automatic)select(a.id);else renderSide();log('SYSTEM',a.call+' added to scenario.');
 }
 function commandPilotResponse(a,txt){pilot(a,txt)}
-function setView(v){if(!Pro.views.includes(v))return;view=v;pan=0;$('controllerCamera').hidden=v!=='tower';document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',String(b.dataset.view===v))});$('viewTitle').textContent=Pro.labels[v].toUpperCase();$('viewHint').textContent=['tower','runway','cockpit','chase'].includes(v)?'PROCEDURAL 3D · ILLUSTRATIVE':'SIMULATED · SELECT TRAFFIC';}
+function setView(v){if(!Pro.views.includes(v))return;view=v;pan=0;$('controllerCamera').hidden=v!=='tower';document.querySelectorAll('.tab').forEach(b=>{b.classList.toggle('active',b.dataset.view===v);b.setAttribute('aria-pressed',String(b.dataset.view===v))});$('viewTitle').textContent=Pro.labels[v].toUpperCase();$('viewHint').textContent=['tower','runway','cockpit','chase','binoculars'].includes(v)?'REAL-TIME 3D · SIMULATION':'SIMULATED · SELECT TRAFFIC';}
 document.querySelectorAll('.tab').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 document.querySelectorAll('[data-action]').forEach(b=>b.onclick=()=>{log('YOU / TOWER',getSel().call+' — '+b.textContent);action(b.dataset.action)});
 $('send').onclick=()=>parseCommand($('command').value);
@@ -305,41 +305,12 @@ function pointOnRoute(points,p){
 function runwayOffset(a,base){return (a.runway==='22R'||a.runway==='04L')?base-.05:base}
 function departureGate(a){return GATES[a.id]||[.405,.755]}
 function departureTaxiRoute(a){const g=departureGate(a),rx=runwayOffset(a,.560);return [g,[g[0]+.025,g[1]-.018],[.470,.705],[.505,.675],[.535,.645],[rx,.615]]}
-function mapPlanePosition(a){
- if(a.kind==='ARRIVAL'){
-  const rx=runwayOffset(a,.610),dx=rx-.610;const shifted=pts=>pts.map(([x,y])=>[x+dx,y]);
-  if(['approach','cleared','goAround'].includes(a.phase))return pointOnRoute(shifted(a.phase==='goAround'?[[.610,.635],[.650,.520],[.680,.380],[.700,.220],[.730,.080]]:ROUTES.arrivalFinal),a.progress||0);
-  if(['landing','rollout'].includes(a.phase))return pointOnRoute(shifted(ROUTES.arrivalRoll),a.progress||0);
-  if(a.phase==='landed')return shifted(ROUTES.arrivalRoll).slice(-1)[0];
-  if(a.phase==='exitRunway')return pointOnRoute(shifted(ROUTES.runwayExit),a.progress||0);
-  if(a.phase==='taxi')return pointOnRoute(ROUTES.arrivalTaxi,a.progress||0);
-  if(a.phase==='gate')return [...ROUTES.arrivalTaxi.at(-1),0];
-  return ROUTES.arrivalFinal[ROUTES.arrivalFinal.length-1];
- }
- const gate=departureGate(a),pushEnd=[gate[0]+.018,gate[1]-.015];
- if(a.phase==='gate')return [...gate,0];
- if(a.phase==='pushback')return pointOnRoute([gate,pushEnd],a.progress||0);
- if(a.phase==='taxiReady')return [...pushEnd,Math.PI/2];
- if(a.phase==='taxiRunway')return pointOnRoute(departureTaxiRoute(a),a.progress||0);
- const rx=runwayOffset(a,.560),shifted=pts=>pts.map(([x,y])=>[x+(rx-.560),y]);
- if(a.phase==='hold')return a.heldProgress!=null?pointOnRoute(departureTaxiRoute(a),a.heldProgress):[rx,.615,0];
- if(a.phase==='lineup')return pointOnRoute(shifted(ROUTES.departureLineup),a.progress||0);
- if(a.phase==='lineupReady')return [rx,.660,0];
- if(a.phase==='takeoff')return pointOnRoute(shifted(ROUTES.departureTakeoff),a.progress||0);
- if(a.phase==='airborne')return [rx,.790+(a.progress||0)*.12,-.12];
- return [...gate,0];
-}
+function mapPlanePosition(a){return globalThis.EWRLayout.position(a)}
 function mapXY(nx,ny,w,h){const iw=airportMap.naturalWidth||1536,ih=airportMap.naturalHeight||1024,scale=Math.min(w/iw,h/ih),dw=iw*scale,dh=ih*scale;return [(w-dw)/2+nx*dw,(h-dh)/2+ny*dh]}
 function drawGroundNetwork(w,h){
  const line=(pts,color,width,dash=[])=>{ctx.beginPath();pts.forEach((p,i)=>{const q=mapXY(p[0],p[1],w,h);i?ctx.lineTo(q[0],q[1]):ctx.moveTo(q[0],q[1])});ctx.strokeStyle=color;ctx.lineWidth=width;ctx.setLineDash(dash);ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();ctx.setLineDash([])};
- // Route centerlines are drawn on the same normalized satellite-map coordinate plane as aircraft.
- line([[.405,.755],[.435,.735],[.470,.705],[.505,.675],[.535,.645],[.560,.615]],'rgba(255,218,125,.9)',3,[8,6]);
- line([[.565,.755],[.530,.755],[.495,.735],[.465,.715],[.435,.695],[.405,.675]],'rgba(130,220,255,.82)',3,[8,6]);
- line([[.610,.635],[.610,.675],[.610,.715],[.595,.745],[.565,.755]],'rgba(130,220,255,.82)',3,[8,6]);
- // Runway 22R/04L and 22L/04R centerline guidance.
- line([[.560,.200],[.560,.790]],'rgba(255,255,255,.30)',2,[12,10]);
- line([[.610,.160],[.610,.720]],'rgba(255,255,255,.30)',2,[12,10]);
- ctx.save();ctx.strokeStyle='rgba(255,245,210,.95)';ctx.lineWidth=3;ctx.beginPath();ctx.moveTo(w*.545,h*.608);ctx.lineTo(w*.575,h*.608);ctx.stroke();ctx.restore();
+ const layout=globalThis.EWRLayout;line(layout.taxiSpine,'rgba(255,218,125,.68)',2,[8,6]);for(const r of layout.runways)line([r.from,r.to],'rgba(255,255,255,.30)',2,[12,10]);
+ for(const a of aircraft.filter(a=>a.kind==='DEPARTURE'&&['taxiRunway','hold','lineup'].includes(a.phase)))line(layout.taxi(a),'rgba(255,218,125,.75)',2,[7,5]);
 }
 function drawMapBase(w,h){
  ctx.fillStyle='#263238';ctx.fillRect(0,0,w,h);
@@ -360,7 +331,7 @@ function drawRadar(w,h){
  ctx.fillStyle='#fff';ctx.font='bold 11px Segoe UI';ctx.fillText('EWR · OVERHEAD AIRFIELD VIEW',23,31);
  // Runway labels on the image are illustrative orientation labels, not operational markings.
  ctx.font='bold 10px Segoe UI';ctx.fillStyle='rgba(255,255,255,.9)';
- {const p1=mapXY(.56,.88,w,h),p2=mapXY(.61,.88,w,h),p3=mapXY(.47,.47,w,h);ctx.fillText('04L / 22R',p1[0],p1[1]);ctx.fillText('04R / 22L',p2[0],p2[1]);ctx.fillText('11 / 29',p3[0],p3[1]);}
+ {for(const r of EWRLayout.runways){const p=mapXY(...EWRLayout.at(r.low,.12),w,h);ctx.fillText(r.name,p[0]+3,p[1]);}}
  aircraft.forEach(a=>{
    if(a.phase==='departed')return;
    const [nx,ny,angle]=mapPlanePosition(a),[x,y]=mapXY(nx,ny,w,h);
@@ -401,19 +372,21 @@ function drawBinoculars(w,h){
 function drawScope(w,h,mode){
  ctx.fillStyle='#091a20';ctx.fillRect(0,0,w,h);drawGrid(w,h);
  const ground=mode==='ground';
- if(ground){drawGroundNetwork(w,h);for(const x of [.56,.61]){const [x1,y1]=mapXY(x,.16,w,h),[x2,y2]=mapXY(x,.80,w,h);ctx.strokeStyle='#799c99';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}}
+ if(ground){drawGroundNetwork(w,h);for(const r of globalThis.EWRLayout.runways){const [x1,y1]=mapXY(...r.from,w,h),[x2,y2]=mapXY(...r.to,w,h);ctx.strokeStyle='#799c99';ctx.lineWidth=6;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke()}}
  else{ctx.strokeStyle='#3a5c58';for(let i=1;i<=4;i++){ctx.beginPath();ctx.arc(w/2,h/2,i*Math.min(w,h)/9,0,Math.PI*2);ctx.stroke()}ctx.fillStyle='#a5c2c1';ctx.fillText('KEWR',w/2+8,h/2)}
- for(const a of aircraft){if(a.phase==='departed'||(ground?a.alt>50:a.alt<50))continue;const [nx,ny]=mapPlanePosition(a),[x,y]=ground?mapXY(nx,ny,w,h):[w*.5+(nx-.59)*w*1.4,h*.5+(ny-.6)*h*.75];if(x<10||x>w-10||y<10||y>h-10)continue;hitTargets.push({id:a.id,x,y,radius:25});ctx.fillStyle=a.id===selected?'#fff':'#88e8ad';ctx.fillRect(x-3,y-3,6,6);ctx.strokeStyle=ctx.fillStyle;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-15);ctx.stroke();ctx.font='11px monospace';ctx.fillText(a.call,Math.min(x+16,w-115),Math.max(14,y-15));ctx.fillText(ground?phaseText(a.phase):Math.round(a.alt/100)+'   '+Math.round(a.spd),Math.min(x+16,w-115),Math.max(26,y-3));}
+ for(const a of aircraft){if(a.phase==='departed'||(ground?a.alt>50:a.alt<50))continue;const [nx,ny]=mapPlanePosition(a),[x,y]=ground?mapXY(nx,ny,w,h):[w*.5+(nx-.52)*w*.95,h*.5+(ny-.5)*h*.32];if(x<10||x>w-10||y<10||y>h-10)continue;hitTargets.push({id:a.id,x,y,radius:25});ctx.fillStyle=a.id===selected?'#fff':'#88e8ad';ctx.fillRect(x-3,y-3,6,6);ctx.strokeStyle=ctx.fillStyle;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+13,y-15);ctx.stroke();ctx.font='11px monospace';ctx.fillText(a.call,Math.min(x+16,w-115),Math.max(14,y-15));ctx.fillText(ground?phaseText(a.phase):Math.round(a.alt/100)+'   '+Math.round(a.spd),Math.min(x+16,w-115),Math.max(26,y-3));}
  ctx.fillStyle='#b9d0ce';ctx.font='bold 11px monospace';ctx.fillText(ground?'GROUND SURVEILLANCE · SIM':'APPROACH SURVEILLANCE · SIM',12,20);
 }
 function draw(t){
  const w=canvas.clientWidth||canvas.width,h=canvas.clientHeight||canvas.height;
  hitTargets=[];ctx.clearRect(0,0,w,h);
- if(view==='aerial')drawRadar(w,h);
- else if(view==='binoculars')drawBinoculars(w,h);
- else if(view==='ground'||view==='approach')drawScope(w,h,view);
- else {const targets=aircraft.filter(a=>a.phase!=='departed').map(a=>{const [x,z,angle]=mapPlanePosition(a);return {...a,x,z,y:Math.max(0,a.alt)/32000,angle:a.angle??angle??0}});Pro.renderPerspective(ctx,w,h,view,targets,selected,weather,pan,zoom,hitTargets);}
- Pro.weatherOverlay(ctx,w,h,weather,t,['ground','approach'].includes(view));
+ const threeView=['tower','runway','cockpit','chase','binoculars'].includes(view);
+ const targets=aircraft.filter(a=>a.phase!=='departed').map(a=>{const [x,z,angle]=mapPlanePosition(a);return {...a,x,z,y:Math.max(0,a.alt)/32000,angle:a.angle??angle??0}});
+ let rendered=false;
+ if(threeView&&globalThis.EWR3D){try{rendered=globalThis.EWR3D.render(ctx,w,h,view,targets,selected,weather,pan,zoom,hitTargets,assetRoot)}catch(e){console.warn('3D fallback',e);globalThis.EWR3D.hide();globalThis.EWR3D=null}}
+ canvas.classList.toggle('is-3d',rendered);
+ if(!rendered){globalThis.EWR3D?.hide();if(view==='aerial')drawRadar(w,h);else if(view==='binoculars')drawBinoculars(w,h);else if(view==='ground'||view==='approach')drawScope(w,h,view);else Pro.renderPerspective(ctx,w,h,view,targets,selected,weather,pan,zoom,hitTargets);}
+ Pro.weatherOverlay(ctx,w,h,weather,t,['ground','approach'].includes(view)||rendered&& !['rain','snow','storm'].includes(weather.condition));
 }
 
 function lerpAngle(from,to,t){let d=((to-from+Math.PI*3)%(Math.PI*2))-Math.PI;return from+d*Math.min(1,t)}

@@ -26,3 +26,6 @@
 /* Personal controller portrait stays outside the operational canvas. */
 .controller-camera details{margin:0}.controller-camera summary{cursor:pointer;font-size:12px;font-weight:650;color:var(--text);padding:2px 0 8px;list-style-position:inside;min-height:26px}.controller-camera details:not([open]) summary{padding-bottom:2px}.controller-camera img{display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;border:1px solid var(--line);border-radius:5px;background:#0b141c}.controller-camera summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 @media(max-width:850px){.controller-camera{grid-column:1/-1}.controller-camera img{max-width:460px;max-height:240px;margin:auto}}
+
+/* WebGL airport layer; transparent 2D interaction and HUD above it. */
+#world3d{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;background:#8399a4}#scene{position:relative;z-index:1}#scene.is-3d{background:transparent}.cameraTools{z-index:2}
