@@ -10,54 +10,35 @@ const background=new Image();let imageReady=false;
 background.onload=()=>{imageReady=true};if(media.background)background.src=new URL(media.background,assetBase).href;
 const startup=media.startup?new Audio(new URL(media.startup,assetBase).href):null;
 if(startup){startup.volume=.45;startup.preload='auto'}
-let screen='intro',sound=true,unlocked=false,introPlayed=false,radioTimer=null,radioIndex=0,frameId=0,noiseContext=null;
+const radio=media.radio?new Audio(new URL(media.radio,assetBase).href):null;
+if(radio){radio.loop=true;radio.preload='auto';radio.volume=1}
+let screen='intro',sound=true,unlocked=false,frameId=0,playRequest=0;
 try{sound=localStorage.getItem('ewr.lounge.sound')!=='off'}catch{}
 const reduced=typeof matchMedia==='function'&&matchMedia('(prefers-reduced-motion: reduce)').matches;
-const phrases=[
- ['tower','United two one four seven, wind two two zero at eight, runway two two left, cleared to land.'],
- ['pilot','Cleared to land, two two left, United two one four seven.'],
- ['pilot','Newark tower, JetBlue six zero two, established on final.'],
- ['tower','JetBlue six zero two, continue approach, traffic ahead.'],
- ['pilot','Continuing approach, JetBlue six zero two.'],
- ['tower','FedEx eighteen thirty two, hold short runway two two right.'],
- ['pilot','Hold short two two right, FedEx eighteen thirty two.'],
- ['tower','Delta four fifty one, contact ground when clear.'],
- ['pilot','Over to ground, Delta four fifty one.'],
- ['tower','Porter two zero eight, runway two two right, line up and wait.'],
- ['pilot','Line up and wait, Porter two zero eight.']
-];
-function updateSound(){const b=$('loungeSound');b.setAttribute('aria-pressed',String(sound&&unlocked));b.textContent=!sound?'Radio sound off':unlocked?'Radio sound on':'Enable sound';$('loungeAudioStatus').textContent=sound&&!unlocked?'Tap Enable sound if your browser blocks automatic audio.':sound?'Fictional tower and pilot radio chatter.':'Lounge audio muted.'}
-function staticNoise(){
- try{const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return;noiseContext??=new AC();if(noiseContext.state==='suspended')return;
- const len=Math.round(noiseContext.sampleRate*.095),buffer=noiseContext.createBuffer(1,len,noiseContext.sampleRate),samples=buffer.getChannelData(0);
- for(let i=0;i<len;i++)samples[i]=(Math.random()*2-1)*(1-i/len)*.035;
- const source=noiseContext.createBufferSource(),filter=noiseContext.createBiquadFilter();filter.type='bandpass';filter.frequency.value=1900;filter.Q.value=.8;source.buffer=buffer;source.connect(filter);filter.connect(noiseContext.destination);source.start()
- }catch{}
+function updateSound(){
+ const b=$('loungeSound');b.setAttribute('aria-pressed',String(sound&&unlocked));
+ b.textContent=!sound?'Radio sound off':unlocked?'Radio sound on':'Enable sound';
+ $('loungeAudioStatus').textContent=!sound?'Lounge radio muted.':!radio?'Radio recording unavailable.':unlocked?'Simulated tower frequency · recorded radio traffic.':'Tap Enable sound to listen to the tower radio.';
 }
-function stopRadio(){clearTimeout(radioTimer);radioTimer=null;if('speechSynthesis'in window)window.speechSynthesis.cancel()}
-function radio(){
- if(screen!=='lounge'||!sound||!unlocked)return;
- if(!('speechSynthesis'in window)||!window.SpeechSynthesisUtterance){$('loungeAudioStatus').textContent='Radio voices unavailable in this browser.';return}
- const [role,line]=phrases[radioIndex++%phrases.length],speech=window.speechSynthesis;
- if(speech.speaking){radioTimer=setTimeout(radio,1000);return}
- const v=speech.getVoices().filter(v=>/^en/i.test(v.lang)),u=new window.SpeechSynthesisUtterance(line);
- if(v.length)u.voice=v[role==='tower'?0:Math.min(1,v.length-1)];u.lang='en-US';u.rate=role==='tower'?.95:1.06;u.pitch=role==='tower'?.83:1.12;u.volume=.31;
- staticNoise();let done=false;const next=()=>{if(done)return;done=true;if(screen==='lounge'&&sound&&unlocked){staticNoise();radioTimer=setTimeout(radio,1700+Math.random()*2300)}};
- u.onend=next;u.onerror=next;speech.speak(u)
+function stopRadio(){++playRequest;if(radio){radio.pause();radio.currentTime=0}}
+function startRadio(){
+ if(screen!=='lounge'||!sound||!radio)return;
+ if(startup)startup.pause();
+ const request=++playRequest;
+ // Invoke play directly during a touch/keyboard gesture for Safari and iPad.
+ radio.play().then(()=>{if(request!==playRequest)return;unlocked=true;updateSound()}).catch(()=>{if(request!==playRequest)return;unlocked=false;updateSound()});
 }
-async function enableSound(){
- sound=true;unlocked=true;try{localStorage.setItem('ewr.lounge.sound','on')}catch{}
- let resume;try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){noiseContext??=new AC();resume=noiseContext.resume()}}catch{}
- if(startup&&!introPlayed){try{await startup.play();introPlayed=true}catch{unlocked=false}}
- try{await resume}catch{}
- updateSound();if(screen==='lounge'&&sound&&unlocked){clearTimeout(radioTimer);radioTimer=setTimeout(radio,introPlayed?3100:100)}
+function enableSound(){
+ sound=true;try{localStorage.setItem('ewr.lounge.sound','on')}catch{}
+ startRadio();
 }
 function mute(){sound=false;unlocked=false;try{localStorage.setItem('ewr.lounge.sound','off')}catch{};if(startup){startup.pause();startup.currentTime=0}stopRadio();updateSound()}
 $('loungeSound').onclick=()=>{if(sound&&unlocked)mute();else enableSound()};
+if(radio)radio.addEventListener('error',()=>{unlocked=false;updateSound();$('loungeAudioStatus').textContent='Radio recording could not be loaded.'});
 function showLounge(){
  if(screen==='lounge')return;
  screen='lounge';launch.hidden=true;shell.hidden=true;shell.inert=true;lounge.hidden=false;
- updateSound();$('playGame').focus({preventScroll:true});if(sound&&unlocked)radioTimer=setTimeout(radio,400);drawFrame(performance.now())
+ updateSound();$('playGame').focus({preventScroll:true});if(sound)startRadio();drawFrame(performance.now())
 }
 function openShift(){
  const chosen=document.querySelector('input[name="difficulty"]:checked')?.value||'medium';
@@ -90,5 +71,5 @@ function drawFrame(t){
 }
 updateSound();setTimeout(showLounge,2800);
 // Try automatic playback; iPad/Safari requires a user gesture on most visits.
-if(sound&&startup)startup.play().then(()=>{introPlayed=true;unlocked=true;updateSound()}).catch(()=>updateSound());
+if(sound&&startup)startup.play().catch(()=>{});
 })();
